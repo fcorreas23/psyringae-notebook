@@ -1,10 +1,16 @@
 """El contrato del servicio: qué entra y qué sale de cada endpoint."""
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class Consulta(BaseModel):
+    # Recorta espacios antes de validar: "   " queda vacía y se rechaza
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    # 500 caracteres como máximo: cada consulta real termina en una llamada al modelo, que se paga por token
     pregunta: str = Field(
-        description="Pregunta sobre las publicaciones del complejo Pseudomonas syringae, en lenguaje natural.",
+        min_length=3,
+        max_length=500,
+        description="Pregunta sobre las publicaciones del complejo Pseudomonas syringae, entre 3 y 500 caracteres.",
         examples=["¿Qué genes se usan para identificar Pseudomonas syringae pv. syringae por PCR?"],
     )
 
@@ -12,7 +18,7 @@ class Consulta(BaseModel):
 class Fuente(BaseModel):
     titulo: str = Field(description="Título de la publicación citada.")
     doi: str = Field(description="DOI de la publicación citada.")
-    pagina: int = Field(description="Página del archivo PDF de donde sale la afirmación (1 = primera página).")
+    pagina: int = Field(ge=1, description="Página del archivo PDF de donde sale la afirmación (1 = primera página).")
 
 
 class Respuesta(BaseModel):
@@ -26,7 +32,7 @@ class Respuesta(BaseModel):
 
 class CampoFicha(BaseModel):
     valor: str = Field(description="Dato extraído de la publicación.")
-    pagina: int = Field(description="Página del archivo PDF de donde sale el dato.")
+    pagina: int = Field(ge=1, description="Página del archivo PDF de donde sale el dato.")
 
 
 class FichaPublicacion(BaseModel):
@@ -37,3 +43,14 @@ class FichaPublicacion(BaseModel):
     metodo_identificacion: CampoFicha = Field(description="Método usado para identificar los aislados.")
     genes_o_partidores: CampoFicha = Field(description="Genes marcadores o partidores de PCR usados.")
     resultado_principal: CampoFicha = Field(description="Resultado principal de la publicación.")
+
+
+class CampoInvalido(BaseModel):
+    campo: str = Field(description="Campo que no cumple la regla.")
+    problema: str = Field(description="Qué regla incumple.")
+
+
+class ErrorRespuesta(BaseModel):
+    codigo: str = Field(description="Código estable del error, para comparar desde un programa.")
+    mensaje: str = Field(description="Explicación legible del error.")
+    campos: list[CampoInvalido] | None = Field(default=None, description="Detalle por campo, solo en errores 422.")

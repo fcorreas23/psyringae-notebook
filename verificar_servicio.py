@@ -79,6 +79,14 @@ def ca_06():
     return ok, f"estado {r.status_code}, campos con pagina: {[c for c in CAMPOS_FICHA if c in datos]}"
 
 
+def ca_07():
+    """RF-04, caso negativo: un DOI que no está indexado responde 404 con el mensaje "publicacion no indexada"."""
+    r = cliente.get("/publicaciones/10.0000/no-indexado/ficha")
+    datos = r.json()
+    ok = r.status_code == 404 and datos.get("mensaje") == "publicacion no indexada"
+    return ok, f"estado {r.status_code}, cuerpo {datos}"
+
+
 COMPROBACIONES = [
     ("DOC-1", "documentacion en /docs", docs_navegables),
     ("DOC-2", "campos documentados", campos_documentados),
@@ -86,6 +94,7 @@ COMPROBACIONES = [
     ("CA-02", "citas [n] con publicacion y pagina", ca_02),
     ("CA-03", "sin cobertura: no inventa", ca_03),
     ("CA-06", "ficha con los 5 campos y su pagina", ca_06),
+    ("CA-07", "DOI no indexado: 404", ca_07),
 ]
 
 
