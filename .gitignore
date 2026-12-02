@@ -1,0 +1,11 @@
+# Entorno virtual y cachés
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Secretos
+.env
+
+# Índice vectorial local (se reconstruye con la ingesta)
+indice_pseudomonas/
